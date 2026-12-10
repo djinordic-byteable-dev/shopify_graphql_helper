@@ -1,0 +1,60 @@
+---
+FindCollectionByTitleQuery:
+- Publication.name
+FindCollectionQuery:
+- Image.originalSrc
+- Publication.name
+FindOrderQuery:
+- ChannelDefinition.channelName
+- ChannelDefinition.id
+- ChannelInformation.channelDefinition
+- ChannelInformation.channelId
+- ChannelInformation.id
+- Customer.email
+- Customer.emailMarketingConsent
+- Customer.smsMarketingConsent
+- DiscountAllocation.allocatedAmount
+- MailingAddress.countryCode
+- Order.channelInformation
+- Order.totalDiscounts
+FindProductQuery:
+- Metafield.description
+- ProductVariant.taxCode
+FindProductVariantQuery:
+- Metafield.description
+InventoryItemsQuery:
+- InventoryItem.variant
+OrdersQuery:
+- Customer.email
+- Customer.emailMarketingConsent
+- Customer.smsMarketingConsent
+- MailingAddress.countryCode
+ProductsQuery:
+- Metafield.description
+- ProductVariant.taxCode
+PublicationsQuery:
+- Publication.name
+SearchCustomersQuery:
+- Customer.email
+- Customer.emailMarketingConsent
+- Customer.phone
+- Customer.smsMarketingConsent
+SearchOrdersQuery:
+- Customer.email
+- Customer.emailMarketingConsent
+- Customer.smsMarketingConsent
+- MailingAddress.countryCode
+SearchProductVariants:
+- Metafield.description
+ShopQuery:
+- Shop.billingAddress
+StaffMembersQuery:
+- Shop.staffMembers
+ProductUpdateMutation:
+- productUpdate(input)
+PublishCollectionMutation:
+- Shop.publicationCount
+UnpublishCollectionMutation:
+- Shop.publicationCount
+FulfillmentCreateMutation:
+- Mutation.fulfillmentCreateV2

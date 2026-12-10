@@ -1,0 +1,70 @@
+---
+FindCollectionByTitleQuery:
+- Collection.ruleSet
+- Publication.name
+FindCollectionQuery:
+- Image.originalSrc
+- Publication.name
+FindOrderQuery:
+- ChannelDefinition.channelName
+- ChannelDefinition.id
+- ChannelInformation.channelDefinition
+- ChannelInformation.channelId
+- ChannelInformation.id
+- Customer.email
+- Customer.emailMarketingConsent
+- Customer.smsMarketingConsent
+- DiscountAllocation.allocatedAmount
+- MailingAddress.countryCode
+- Order.channelInformation
+- Order.totalDiscounts
+FindProductQuery:
+- Metafield.description
+- ProductVariant.barcode
+- ProductVariant.taxCode
+FindProductVariantQuery:
+- Metafield.description
+- ProductVariant.barcode
+InventoryItemsQuery:
+- InventoryItem.variant
+OrdersQuery:
+- Customer.email
+- Customer.emailMarketingConsent
+- Customer.smsMarketingConsent
+- MailingAddress.countryCode
+ProductsQuery:
+- Metafield.description
+- ProductVariant.barcode
+- ProductVariant.taxCode
+PublicationsQuery:
+- Publication.name
+SearchCustomersQuery:
+- Customer.email
+- Customer.emailMarketingConsent
+- Customer.phone
+- Customer.smsMarketingConsent
+SearchOrdersQuery:
+- Customer.email
+- Customer.emailMarketingConsent
+- Customer.smsMarketingConsent
+- MailingAddress.countryCode
+SearchProductVariants:
+- Metafield.description
+- ProductVariant.barcode
+ShopQuery:
+- Shop.billingAddress
+StaffMembersQuery:
+- Shop.staffMembers
+ProductUpdateMutation:
+- ProductVariant.barcode
+- productUpdate(input)
+PublishCollectionMutation:
+- Shop.publicationCount
+UnpublishCollectionMutation:
+- Shop.publicationCount
+CollectionCreateMutation:
+- collectionCreate(input)
+CollectionUpdateMutation:
+- collectionUpdate(input)
+FulfillmentCreateMutation:
+- Mutation.fulfillmentCreateV2
