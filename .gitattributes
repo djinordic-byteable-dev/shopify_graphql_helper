@@ -1,0 +1,2 @@
+# Saved Shopify schemas (bin/fetch-shopify-schema): collapsed in diffs.
+test/schema/*.graphql linguist-generated=true -diff
