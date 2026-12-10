@@ -17,10 +17,9 @@ if [ -n "$RUBY_BIN" ] && [ -x "$RUBY_BIN/ruby" ]; then
   export PATH="$RUBY_BIN:$PATH"
 fi
 echo "session-start: $(ruby -v)"
+# Later shell commands in the session get the same Ruby (also if a step below fails).
+[ -n "${CLAUDE_ENV_FILE:-}" ] && [ -n "$RUBY_BIN" ] && echo "export PATH=\"$RUBY_BIN:\$PATH\"" >> "$CLAUDE_ENV_FILE"
 
 step bundle config set --local path vendor/bundle >/dev/null
-step bundle install --jobs 8 --quiet || exit 0
-
-# Later shell commands in the session get the same Ruby.
-[ -n "${CLAUDE_ENV_FILE:-}" ] && [ -n "$RUBY_BIN" ] && echo "export PATH=\"$RUBY_BIN:\$PATH\"" >> "$CLAUDE_ENV_FILE"
+step bundle install --jobs 8 --quiet
 exit 0

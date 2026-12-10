@@ -16,10 +16,22 @@ require 'net/http'
 
 PROXY = 'https://shopify.dev/admin-graphql-direct-proxy/%s'
 
+# The introspection result, or nil when Shopify doesn't serve the version (HTTP 400).
 def introspect(version)
-  body = { query: GraphQL::Introspection.query(include_deprecated_args: true) }.to_json
-  response = Net::HTTP.post(URI(format(PROXY, version)), body, 'Content-Type' => 'application/json')
-  JSON.parse(response.body) if response.is_a?(Net::HTTPSuccess) # unsupported version: 400
+  @results ||= {}
+  @results[version] = post(version) unless @results.key?(version)
+  @results[version]
+end
+
+QUERY = { query: GraphQL::Introspection.query(include_deprecated_args: true) }.to_json
+
+def post(version)
+  url = format(PROXY, version)
+  response = Net::HTTP.post(URI(url), QUERY, 'Content-Type' => 'application/json')
+  abort "#{url}: HTTP #{response.code} #{response.body[0, 200]}" if response.code.to_i >= 500
+  JSON.parse(response.body) if response.is_a?(Net::HTTPSuccess)
+rescue SystemCallError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, SocketError => exception
+  abort "#{url}: #{exception.class}: #{exception.message}"
 end
 
 # Descriptions are most of the size; deprecation reasons stay.
@@ -42,8 +54,9 @@ if ARGV.first == '--dir'
   ARGV.shift
   dir = File.expand_path(ARGV.shift)
 end
+abort 'usage: bin/fetch-shopify-schema [--dir DIR] <version...|supported>' if ARGV.empty?
 versions = ARGV == ['supported'] ? supported : ARGV
-abort 'usage: bin/fetch-shopify-schema [--dir DIR] <version...|supported>' if versions.empty?
+abort "#{format(PROXY, '*')}: no version answered; has the proxy moved?" if versions.empty?
 
 FileUtils.mkdir_p(dir)
 versions.each do |version|

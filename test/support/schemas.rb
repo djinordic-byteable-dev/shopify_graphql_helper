@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 require 'graphql'
+require 'yaml'
 
 # Shopify Admin GraphQL schemas saved by bin/fetch-shopify-schema (descriptions dropped).
 # SHOPIFY_SCHEMA_DIR points elsewhere, e.g. at freshly fetched versions in the scheduled CI job.
 module Schemas
-  DIR = ENV.fetch('SHOPIFY_SCHEMA_DIR', File.expand_path('../schema', __dir__))
+  SAVED = File.expand_path('../schema', __dir__)
+  DIR = ENV.fetch('SHOPIFY_SCHEMA_DIR', SAVED)
 
   def self.versions
     @versions ||= Dir[File.join(DIR, 'admin-*.graphql')].map { |f| File.basename(f)[/admin-(.+)\.graphql/, 1] }.sort
@@ -21,12 +23,21 @@ module Schemas
     end
   end
 
-  # What Shopify serves for a requested version: that version if supported, else (older or
-  # unknown) the oldest supported one. Newer than every snapshot: the newest snapshot.
+  # What Shopify serves for a requested version: that version, or (unsupported) the next one it
+  # does serve; here the nearest saved version at or after it. Newer or "unstable": the newest.
   def self.served(version)
-    return version if versions.include?(version)
-    return versions.last if version == 'unstable' || version > versions.last
+    versions.find { |v| v >= version } || versions.last
+  end
 
-    versions.first
+  # Operation name -> deprecated fields it may use: the version's own list if there is one, else
+  # every saved list together (a version fetched by the weekly CI job has none of its own).
+  def self.known_deprecations(version)
+    own = File.join(DIR, "known_deprecations-#{version}.yml")
+    lists = File.exist?(own) ? [own] : Dir[File.join(SAVED, 'known_deprecations-*.yml')]
+    lists.map { |file| YAML.load_file(file) }.reduce({}) { |all, list| all.merge(list) { |_, a, b| a | b } }
+  end
+
+  def self.save_deprecations(version, found)
+    File.write(File.join(DIR, "known_deprecations-#{version}.yml"), found.to_yaml)
   end
 end

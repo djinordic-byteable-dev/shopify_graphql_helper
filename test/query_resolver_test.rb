@@ -39,11 +39,16 @@ class QueryResolverTest < Test::Unit::TestCase
     assert_empty @fake.requests
   end
 
-  test 'the resolver reuses one client per instance' do
+  test 'the resolver builds one client per instance' do
+    created = 0
+    original = ShopifyGraphqlHelper::Client.method(:new)
+    ShopifyGraphqlHelper::Client.define_singleton_method(:new) { |*args| (created += 1) && original.call(*args) }
     instance = resolver
     instance.execute_query(:shop)
-    instance.execute_query(:shop)
-    assert_same instance.send(:client), instance.send(:client)
+    instance.execute_mutation(:publish_collection)
+    assert_equal [1, 2], [created, @fake.requests.size]
+  ensure
+    ShopifyGraphqlHelper::Client.singleton_class.send(:remove_method, :new)
   end
 
   test 'paging through search_orders follows endCursor until hasNextPage is false' do

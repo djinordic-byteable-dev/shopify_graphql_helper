@@ -43,7 +43,8 @@ schema errors the way Shopify does (HTTP 200 + `errors`), and returns data you s
   `test/schema/known_deprecations-<version>.yml`. Adding or changing a document? It is checked
   automatically. New deprecated field on purpose: `UPDATE_DEPRECATIONS=1 bundle exec rake test`.
   Keep `test/schema` at Shopify's oldest supported version (what the apps get) and the newest
-  stable one; CI's weekly `shopify-versions` job runs the tests against every served version.
+  stable one; CI's weekly `shopify-versions` job runs the tests against every served version
+  (versions without their own list are held to all saved lists together).
 - **Tests named "finding: ..."** pin known wrong behaviour; when you fix one, flip its assertion.
 - **Property tests** (`test/properties`, prop_check: Ruby's fast-check): generated inputs, shrunk
   to the smallest failure. `PROP_RUNS=1000` for a longer run.

@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require 'test_helper'
-require 'yaml'
 
 # Every query and mutation the gem ships, checked against Shopify's own Admin schema for each
 # saved version (test/schema). The apps ask for 2025-04, which Shopify no longer serves, so they
@@ -43,9 +42,8 @@ class SchemaTest < Test::Unit::TestCase
     test "deprecated fields in use against Admin API #{version} are the known ones" do
       found = all_operations.to_h.transform_values { |document| deprecations(version, document) }
       found.reject! { |_, list| list.empty? }
-      file = File.join(Schemas::DIR, "known_deprecations-#{version}.yml")
-      File.write(file, found.to_yaml) if ENV['UPDATE_DEPRECATIONS'] || !File.exist?(file)
-      known = YAML.load_file(file)
+      Schemas.save_deprecations(version, found) if ENV['UPDATE_DEPRECATIONS']
+      known = Schemas.known_deprecations(version)
       new_ones = found.to_h { |name, list| [name, list - known.fetch(name, [])] }.reject { |_, list| list.empty? }
       assert_empty new_ones, 'operations now use deprecated fields (Shopify removes them in a later version); ' \
                              'use the replacement, or run UPDATE_DEPRECATIONS=1 rake test to accept them'

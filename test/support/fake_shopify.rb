@@ -73,7 +73,8 @@ class FakeShopify
 
   # The stubbed value (or null) for each root field the operation selects, under its alias if any.
   def root_data(query)
-    keys = query.selected_operation.selections.map { |s| s.alias || s.name }
+    fields = query.selected_operation.selections.grep(GraphQL::Language::Nodes::Field) # no fragments at the root
+    keys = fields.map { |f| f.alias || f.name }
     keys.to_h { |key| [key, @data[key]] }
   end
 
