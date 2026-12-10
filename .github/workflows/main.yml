@@ -1,27 +1,46 @@
-name: Ruby
+name: CI
 
 on:
-  push:
-    branches:
-      - master
-
   pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1" # Mondays: check against every Admin API version Shopify serves now
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  test:
+    runs-on: ubuntu-24.04
     name: Ruby ${{ matrix.ruby }}
     strategy:
+      fail-fast: false
       matrix:
-        ruby:
-          - '3.2.2'
-
+        ruby: ["3.2", "3.3"]
     steps:
-    - uses: actions/checkout@v4
-    - name: Set up Ruby
-      uses: ruby/setup-ruby@v1
-      with:
-        ruby-version: ${{ matrix.ruby }}
-        bundler-cache: true
-    - name: Run the default task
-      run: bundle exec rake
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - name: Tests (incl. property tests, against test/support/fake_shopify.rb) and RuboCop
+        run: bundle exec rake
+
+  # Shopify drops fields in new versions and retires the oldest one each quarter. Fetch every
+  # version it serves today and run the tests against those instead of the saved ones.
+  shopify-versions:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.2"
+          bundler-cache: true
+      - name: Fetch the Admin schemas Shopify serves now
+        run: bin/fetch-shopify-schema --dir tmp/schema supported
+      - name: Tests against them
+        run: SHOPIFY_SCHEMA_DIR=tmp/schema bundle exec rake test

@@ -1,0 +1,68 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Saves Shopify's public Admin GraphQL schema as SDL (descriptions dropped) for the tests, which
+# check every query and mutation against it. Uses the proxy behind shopify.dev's GraphiQL: no
+# shop, no token, no shop data.
+#
+#   bin/fetch-shopify-schema 2026-01 2026-10             # into test/schema
+#   bin/fetch-shopify-schema --dir tmp/schema supported  # every version Shopify serves today
+require 'bundler/setup'
+require 'date'
+require 'fileutils'
+require 'graphql'
+require 'json'
+require 'net/http'
+
+PROXY = 'https://shopify.dev/admin-graphql-direct-proxy/%s'
+
+# The introspection result, or nil when Shopify doesn't serve the version (HTTP 400).
+def introspect(version)
+  @results ||= {}
+  @results[version] = post(version) unless @results.key?(version)
+  @results[version]
+end
+
+QUERY = { query: GraphQL::Introspection.query(include_deprecated_args: true) }.to_json
+
+def post(version)
+  url = format(PROXY, version)
+  response = Net::HTTP.post(URI(url), QUERY, 'Content-Type' => 'application/json')
+  abort "#{url}: HTTP #{response.code} #{response.body[0, 200]}" if response.code.to_i >= 500
+  JSON.parse(response.body) if response.is_a?(Net::HTTPSuccess)
+rescue SystemCallError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, SocketError => exception
+  abort "#{url}: #{exception.class}: #{exception.message}"
+end
+
+# Descriptions are most of the size; deprecation reasons stay.
+def strip(node)
+  case node
+  when Hash then node.except('description').transform_values { |v| strip(v) }
+  when Array then node.map { |v| strip(v) }
+  else node
+  end
+end
+
+# Stable versions are quarterly (YYYY-01/04/07/10); Shopify serves about the last four.
+def supported
+  year = Date.today.year
+  ((year - 2)..(year + 1)).flat_map { |y| %w[01 04 07 10].map { |m| "#{y}-#{m}" } }.select { |v| introspect(v) }
+end
+
+dir = File.expand_path('../test/schema', __dir__)
+if ARGV.first == '--dir'
+  ARGV.shift
+  dir = File.expand_path(ARGV.shift)
+end
+abort 'usage: bin/fetch-shopify-schema [--dir DIR] <version...|supported>' if ARGV.empty?
+versions = ARGV == ['supported'] ? supported : ARGV
+abort "#{format(PROXY, '*')}: no version answered; has the proxy moved?" if versions.empty?
+
+FileUtils.mkdir_p(dir)
+versions.each do |version|
+  result = introspect(version) or abort "#{format(PROXY, version)}: not served (unsupported version?)"
+  schema = GraphQL::Schema.from_introspection(strip(result))
+  path = File.join(dir, "admin-#{version}.graphql")
+  File.write(path, "# Shopify Admin API #{version} (bin/fetch-shopify-schema)\n#{schema.to_definition}")
+  puts "#{path}: #{File.size(path)} bytes"
+end
