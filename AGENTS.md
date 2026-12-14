@@ -55,8 +55,11 @@ schema errors the way Shopify does (HTTP 200 + `errors`), and returns data you s
 Tests never call an outside service: not Shopify, not any other API, not an AI model. Everything
 outside the gem is faked. `test/test_helper.rb` holds this with `WebMock.disable_net_connect!`
 (no localhost exception), and `FakeShopifyTest` routes every host to `FakeShopify`, which answers
-404 to anything that isn't a shop's Admin GraphQL endpoint; `test/no_external_calls_test.rb`
-fails if either is loosened. Need a new outside service? Extend the fake, don't allow the host.
+404 to anything that isn't `https://<name>.myshopify.com/admin/api/<version>/graphql.json`.
+`test/no_external_calls_test.rb` fails if either is loosened (it uses `.invalid` hosts, so even a
+loosened guard sends nothing). WebMock covers the HTTP clients it patches (Net::HTTP, which
+`shopify_api` uses); a raw socket or an unpatched client would not be caught, so don't add one.
+Need a new outside service? Extend the fake, don't allow the host.
 The only network call in the repo's tooling is `bin/fetch-shopify-schema` (Shopify's public
 schema, no shop, no token), run by hand or by CI's weekly job before the tests, never by them.
 
