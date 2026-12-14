@@ -50,3 +50,33 @@ schema errors the way Shopify does (HTTP 200 + `errors`), and returns data you s
   to the smallest failure. `PROP_RUNS=1000` for a longer run.
 - **Model checking** (everystate), **e2e** and **UI exploration** (Bombadil): not set up. The gem
   has no state of its own and no UI; the apps' own suites cover the flows that use it.
+
+## Nothing leaves the machine
+Tests never call an outside service: not Shopify, not any other API, not an AI model. Everything
+outside the gem is faked. `test/test_helper.rb` holds this with `WebMock.disable_net_connect!`
+(no localhost exception), and `FakeShopifyTest` routes every host to `FakeShopify`, which answers
+404 to anything that isn't `https://<name>.myshopify.com/admin/api/<version>/graphql.json`.
+`test/no_external_calls_test.rb` fails if either is loosened (it uses `.invalid` hosts, so even a
+loosened guard sends nothing). WebMock covers the HTTP clients it patches (Net::HTTP, which
+`shopify_api` uses); a raw socket or an unpatched client would not be caught, so don't add one.
+Need a new outside service? Extend the fake, don't allow the host.
+The only network call in the repo's tooling is `bin/fetch-shopify-schema` (Shopify's public
+schema, no shop, no token), run by hand or by CI's weekly job before the tests, never by them.
+
+## Writing a test
+Rules that keep a test honest (from e2e.com's guide for agent-written tests, adapted to a library):
+- **One behaviour per test**, named for what broke: "userErrors come back as data, not raised",
+  not "client works".
+- **Act, then check.** Call the gem once, then assert on the result and on `@fake.requests`; don't
+  interleave more calls between assertions about the same request.
+- **An end state the start can't show.** Stub values a no-op or a default can't produce (not
+  `nil`, `[]`, `0` or the fake's empty answer), so a test passes only if the gem did the work.
+- **Second item, first unchanged.** When a test picks one item from a list (an edge, a variant,
+  a resolver key), stub at least two, pick the one that isn't first, and check the other one too.
+- **Scope to the request.** Assert on the exact request the call made (`@fake.only_request`, its
+  query, variables, version and token), not on "some request was made".
+- **Prove it at the fake** where the promise is about what reaches Shopify: the document and
+  variables `@fake.requests` recorded, validated against the schema, not only the return value.
+- **Runs alone, twice.** Each test sets up its own fake and stubs and passes when run on its own,
+  again: `bundle exec ruby -Itest test/<file>_test.rb -n /<name>/` twice in a row. No state in
+  constants or globals that outlives the test (see `with_rails_logger`, which removes `Rails`).

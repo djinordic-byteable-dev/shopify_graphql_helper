@@ -11,7 +11,7 @@ class FakeShopify
   SHOP = 'fake-shop.myshopify.com'
   TOKEN = 'fake-token-not-real'
   BAD_TOKEN = '[API] Invalid API key or access token (unrecognized login or wrong password)'
-  PATH = %r{\Ahttps://(?<shop>[^/]+)/admin/api/(?<version>[^/]+)/graphql\.json\z}
+  PATH = %r{\Ahttps://(?<shop>[^/.]+\.myshopify\.com)/admin/api/(?<version>[^/]+)/graphql\.json\z}
 
   Request = Struct.new(:shop, :version, :served_version, :token, :query, :variables, keyword_init: true)
 
